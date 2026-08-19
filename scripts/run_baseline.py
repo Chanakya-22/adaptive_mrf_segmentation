@@ -14,6 +14,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from src.cnn_segmentation import predict_pet_segmentation
 from src.dataset import get_oxford_pet_dataset
+from src.visualization import save_cnn_comparison_figure
 
 
 def main() -> None:
@@ -31,9 +32,10 @@ def main() -> None:
 
     dataset = get_oxford_pet_dataset(root=args.root, split=args.split, download=True)
     args.output.mkdir(parents=True, exist_ok=True)
+    figures_output = PROJECT_ROOT / "outputs" / "figures"
 
     for index in range(min(args.num_images, len(dataset))):
-        image, _ = dataset[index]
+        image, ground_truth_mask = dataset[index]
         result = predict_pet_segmentation(image)
 
         output_path = args.output / f"sample_{index:04d}_mask.png"
@@ -42,6 +44,16 @@ def main() -> None:
         if not cv2.imwrite(str(output_path), mask_image):
             raise OSError(f"Could not write CNN mask to {output_path}")
         print(f"Saved {output_path}")
+
+        figure_path = figures_output / f"sample_{index:04d}_cnn_comparison.png"
+        save_cnn_comparison_figure(
+            image=image,
+            foreground_probability=result.foreground_probability,
+            binary_mask=result.binary_mask,
+            ground_truth_mask=ground_truth_mask,
+            output_path=figure_path,
+        )
+        print(f"Saved {figure_path}")
 
 
 if __name__ == "__main__":
